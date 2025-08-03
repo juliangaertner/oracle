@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discover Your Purpose | Ikigai Chat</title>
+    <!-- Google font for a clean, modern look -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* Colour palette inspired by calm, natural tones */
+        --primary: #2c3e50;
+        --accent: #16a085;
+        --bg: #f9f9f9;
+        --chat-bg: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        color: var(--primary);
+        background-color: var(--bg);
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      /* Hero section with a serene background */
+      .hero {
+        position: relative;
+        background-image: url('assets/zen_bg.png');
+        background-size: cover;
+        background-position: center;
+        min-height: 60vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        text-align: center;
+        color: #ffffff;
+        padding: 40px;
+      }
+
+      /* Add semi‑transparent overlay to enhance readability */
+      .hero::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.35);
+        z-index: 0;
+      }
+
+      .hero h1,
+      .hero p {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+      }
+
+      .hero h1 {
+        font-size: 3rem;
+        line-height: 1.2;
+      }
+
+      .hero p {
+        margin-top: 1rem;
+        font-size: 1.2rem;
+        max-width: 800px;
+      }
+
+      /* Chat container styling */
+      .chat-container {
+        max-width: 800px;
+        /* Lift the chat box slightly to overlap the hero section, but not too much
+           so the initial greeting remains visible */
+        margin: 20px auto 40px auto;
+        background: var(--chat-bg);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 60vh;
+      }
+
+      .messages {
+        padding: 20px;
+        flex-grow: 1;
+        overflow-y: auto;
+      }
+
+      .message {
+        margin-bottom: 15px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .message.bot {
+        align-items: flex-start;
+      }
+
+      .message.user {
+        align-items: flex-end;
+      }
+
+      .message .bubble {
+        display: inline-block;
+        padding: 12px 16px;
+        border-radius: 20px;
+        max-width: 80%;
+        word-wrap: break-word;
+      }
+
+      .message.bot .bubble {
+        background: #eef7f3;
+        color: var(--primary);
+        border-top-left-radius: 0;
+      }
+
+      .message.user .bubble {
+        background: var(--accent);
+        color: #ffffff;
+        border-top-right-radius: 0;
+      }
+
+      .input-area {
+        border-top: 1px solid #eee;
+        display: flex;
+      }
+
+      .input-area input {
+        flex: 1;
+        border: none;
+        padding: 15px;
+        font-size: 1rem;
+        outline: none;
+      }
+
+      .input-area button {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        padding: 15px 25px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: background 0.3s;
+      }
+
+      .input-area button:hover {
+        background: #14866d;
+      }
+
+      /* Responsive typography for small screens */
+      @media (max-width: 600px) {
+        .hero h1 {
+          font-size: 2rem;
+        }
+
+        .hero p {
+          font-size: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Hero section introducing the app -->
+    <div class="hero">
+      <!-- Main heading and subheading updated to reflect the "Oracle Y" branding -->
+      <h1>Oracle Y</h1>
+      <p>
+        what you should be doing
+      </p>
+    </div>
+    <!-- Chat interface container -->
+    <div class="chat-container">
+      <div id="messages" class="messages"></div>
+      <div class="input-area">
+        <input
+          type="text"
+          id="userInput"
+          placeholder="Type your answer..."
+          autocomplete="off"
+        />
+        <button id="sendBtn">Send</button>
+      </div>
+    </div>
+
+    <script>
+      /**
+       * ChatGPT model to use for generating guidance. You can change this to any
+       * supported model (e.g. 'gpt-3.5-turbo', 'gpt-4-turbo') as desired. The API
+       * key is now kept server‑side in a proxy, so there is no secret exposed in
+       * this file.
+       */
+      const MODEL = 'gpt-3.5-turbo';
+
+      // Predefined questions. We begin with basic, personal prompts and then
+      // progress into deeper, ikigai‑inspired reflection. These are designed
+      // to give Oracle Y richer information to work with and to make
+      // the conversation feel more interesting and personalised.
+      const questions = [
+        // Ask the user how they'd like to be addressed
+        'Before we begin, how should I address you or what name do you prefer?',
+        // A fun, imaginative question about learning
+        'If you could instantly learn any skill or topic, what would it be?',
+        // A question about inspiration and wonder
+        'What is something that always inspires you or fills you with wonder?',
+        // Traditional ikigai questions follow
+        'What activities bring you joy and make you feel alive?',
+        'What skills or activities do people often compliment you on or ask you for help with?',
+        'What causes or issues are you passionate about contributing to?',
+        'Are there any needs in your community or the world that you feel drawn to address?',
+        'What personal values or principles are most important to you that you never want to compromise?',
+        'Imagine yourself at the end of life — what accomplishments or experiences would make you feel fulfilled?'
+      ];
+
+      // Array to collect user responses
+      let answers = [];
+      // Track which question is currently being asked
+      let currentQuestionIndex = 0;
+      const messagesEl = document.getElementById('messages');
+      const userInput = document.getElementById('userInput');
+      const sendBtn = document.getElementById('sendBtn');
+
+      /**
+       * Append a message to the chat display. Bot and user messages use different
+       * styling to differentiate who is speaking.
+       * @param {string} sender Either 'bot' or 'user'
+       * @param {string} text The message text to display
+       */
+      function addMessage(sender, text) {
+        const messageEl = document.createElement('div');
+        messageEl.className = 'message ' + (sender === 'bot' ? 'bot' : 'user');
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        messageEl.appendChild(bubble);
+        messagesEl.appendChild(messageEl);
+        // Scroll to the bottom so the latest message is visible
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      /**
+       * Display a temporary "typing" indicator to show the bot is preparing
+       * its next message. Returns the DOM element so it can be removed later.
+       * @returns {HTMLElement} The indicator element
+       */
+      function showTypingIndicator() {
+        const indicator = document.createElement('div');
+        indicator.className = 'message bot typing';
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = 'Oracle Y is thinking…';
+        indicator.appendChild(bubble);
+        messagesEl.appendChild(indicator);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        return indicator;
+      }
+
+      /**
+       * Ask the next question in the sequence. If no more questions remain,
+       * compile the answers and request guidance from ChatGPT.
+       */
+      function askNextQuestion() {
+        if (currentQuestionIndex < questions.length) {
+          addMessage('bot', questions[currentQuestionIndex]);
+        } else {
+          // Build a prompt summarizing the user's answers. Each answer is
+          // enumerated for clarity. These correspond to the questions array
+          // defined above.
+          const prompt =
+            'You are a wise mentor drawing from Eastern philosophies such as ikigai, Zen Buddhism and Taoism. Based on the following answers from the user to self‑reflection questions, provide thoughtful and compassionate guidance on what they could focus on to find purpose and fulfilment in life. Combine what they enjoy, what they are good at, what the world needs and what they could potentially be compensated for. Offer specific suggestions and encouragement.' +
+            '\n\nAnswers:\n' +
+            '1. Preferred name or how they wish to be addressed: ' + (answers[0] || '') + '\n' +
+            '2. Skill or topic they would instantly learn: ' + (answers[1] || '') + '\n' +
+            '3. What inspires them or fills them with wonder: ' + (answers[2] || '') + '\n' +
+            '4. Activities they love: ' + (answers[3] || '') + '\n' +
+            '5. Skills or talents recognized by others: ' + (answers[4] || '') + '\n' +
+            '6. Causes they care about: ' + (answers[5] || '') + '\n' +
+            '7. Needs they feel drawn to address: ' + (answers[6] || '') + '\n' +
+            '8. Personal values: ' + (answers[7] || '') + '\n' +
+            '9. Desired accomplishments or experiences: ' + (answers[8] || '') + '\n\n' +
+            'Guidance:';
+          getChatGPTResponse(prompt);
+        }
+      }
+
+      /**
+       * Send the compiled prompt to OpenAI's Chat Completion API. The function
+       * displays a placeholder response while waiting and then updates the chat
+       * with the API's reply. If the request fails or no key is provided,
+       * an appropriate error message is shown.
+       * @param {string} prompt The prompt summarizing the user's reflections
+       */
+      async function getChatGPTResponse(prompt) {
+        // Show a typing indicator while waiting for the response
+        const typingIndicator = showTypingIndicator();
+        try {
+          // Send the prompt to the proxy endpoint on our own server. The server
+          // holds the API key and forwards the request to OpenAI. We send
+          // both the system instructions and the user prompt in the messages
+          // array, as required by the Chat Completion API.
+          const response = await fetch('/api/chatgpt', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: MODEL,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'You are Oracle Y, a mysterious yet friendly oracle who combines Eastern philosophy with the ikigai framework. Draw on the user\'s answers to make gentle assumptions about their character once you are confident, and suggest paths that not only fulfil them but also benefit the world. Provide thoughtful guidance that blends what they love, what they are good at, what the world needs and how they might earn a living.'
+                },
+                { role: 'user', content: prompt }
+              ],
+              temperature: 0.7,
+              max_tokens: 500
+            })
+          });
+          // Remove the typing indicator before handling the response
+          if (typingIndicator && typingIndicator.parentNode) {
+            typingIndicator.parentNode.removeChild(typingIndicator);
+          }
+          if (!response.ok) {
+            throw new Error('API request failed: ' + response.status);
+          }
+          const data = await response.json();
+          const reply =
+            data.choices &&
+            data.choices[0] &&
+            data.choices[0].message &&
+            data.choices[0].message.content;
+          if (reply) {
+            addMessage('bot', reply.trim());
+          } else {
+            addMessage('bot', 'Sorry, I could not generate a response at this time.');
+          }
+        } catch (error) {
+          console.error(error);
+          // Remove typing indicator if still present
+          if (typingIndicator && typingIndicator.parentNode) {
+            typingIndicator.parentNode.removeChild(typingIndicator);
+          }
+          addMessage(
+            'bot',
+            'There was an error reaching the server. If you are running this locally, ensure the proxy server is running and reachable.'
+          );
+        }
+      }
+
+      /**
+       * Handle sending the user's input. The text is added to the messages,
+       * stored in the answers array, the input cleared, and then the next
+       * question is asked after a short delay to mimic natural conversation.
+       */
+      function handleUserInput() {
+        const text = userInput.value.trim();
+        if (!text) return;
+        addMessage('user', text);
+        // Record answer for the current question
+        answers[currentQuestionIndex] = text;
+        userInput.value = '';
+        currentQuestionIndex++;
+        // Show a typing indicator and then ask the next question after a longer pause
+        const typing = showTypingIndicator();
+        setTimeout(() => {
+          // Remove the typing indicator before asking the next question
+          if (typing && typing.parentNode) {
+            typing.parentNode.removeChild(typing);
+          }
+          askNextQuestion();
+        }, 1500);
+      }
+
+      // Event listeners for sending messages
+      sendBtn.addEventListener('click', () => handleUserInput());
+      userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleUserInput();
+        }
+      });
+
+      // Kick off the conversation when the page loads
+      window.onload = () => {
+        // Begin with a mysterious yet friendly greeting that introduces Oracle Y
+        addMessage(
+          'bot',
+          'Greetings, traveler. I am Oracle Y, a friendly oracle who will guide you on your path to purpose. Let us begin our journey together.'
+        );
+        setTimeout(() => {
+          askNextQuestion();
+        }, 800);
+      };
+    </script>
+  </body>
+</html>
